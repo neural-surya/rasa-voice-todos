@@ -1,0 +1,40 @@
+version: "3.1"
+
+intents:
+  - add_item
+  - remove_item
+  - list_items
+  - clear_list
+
+entities:
+  - item
+
+slots:
+  item:
+    type: text
+    influence_conversation: false
+    mappings:
+      - type: from_entity
+        entity: item
+
+responses:
+  utter_added:
+    - text: "Added {item} to your list."
+
+  utter_removed:
+    - text: "Removed {item} from your list."
+
+  utter_listed:
+    - text: "Here are all your todos."
+
+  utter_cleared:
+    - text: "Your list has been cleared."
+
+  utter_unknown:
+    - text: >
+        Sorry, I didn't understand that.
+        Try saying 'add milk', 'remove eggs', 'show my list', or 'clear everything'.
+
+session_config:
+  session_expiration_time: 60
+  carry_over_slots_to_new_session: true

@@ -1,0 +1,51 @@
+version: "3.1"
+
+# ---------------------------------------------------------------------------
+# NLU test data – used by `rasa test nlu` and test_rasa_nlu.py
+# These examples are EXCLUDED from training data to give an honest accuracy
+# reading on unseen phrases.
+# ---------------------------------------------------------------------------
+
+nlu:
+
+- intent: add_item
+  examples: |
+    - add tomatoes
+    - put tomatoes on list
+    - I need tomatoes
+    - throw carrots on there
+    - chuck spinach on the list
+    - can you add blueberries
+    - buy some almonds
+    - grab some walnuts
+    - stick cashews on the list
+    - add some dark chocolate
+
+- intent: remove_item
+  examples: |
+    - delete tomatoes
+    - remove tomatoes from the list
+    - take off carrots
+    - drop spinach from the list
+    - ditch blueberries
+    - get rid of almonds
+    - cross off walnuts
+    - I don't need cashews anymore
+    - erase dark chocolate
+    - scratch tomatoes off
+
+- intent: list_items
+  examples: |
+    - what do I have on my list
+    - show me what's there
+    - read the list to me
+    - list all my todos
+    - tell me everything I need
+
+- intent: clear_list
+  examples: |
+    - delete all my todos
+    - wipe everything
+    - clear the whole list
+    - start from scratch
+    - empty the todo list

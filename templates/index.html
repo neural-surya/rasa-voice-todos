@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Voice Todo — Test Dashboard</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --brand:   #2563eb;
+      --success: #16a34a;
+      --danger:  #dc2626;
+      --warning: #d97706;
+      --muted:   #6b7280;
+      --bg:      #f1f5f9;
+      --card:    #ffffff;
+    }
+    body            { background: var(--bg); font-family: 'Segoe UI', system-ui, sans-serif; }
+    /* ── Topbar ── */
+    .topbar         { background: var(--brand); color: #fff; padding: .75rem 1.5rem;
+                      display: flex; align-items: center; gap: 1rem; box-shadow: 0 2px 8px #0003; }
+    .topbar h1      { font-size: 1.15rem; font-weight: 700; margin: 0; flex: 1; }
+    .status-pill    { display:flex; align-items:center; gap:.4rem; background:#ffffff22;
+                      border-radius:99px; padding:.25rem .75rem; font-size:.8rem; font-weight:600; }
+    .dot            { width:9px; height:9px; border-radius:50%; display:inline-block; }
+    .dot.green      { background:#4ade80; box-shadow:0 0 6px #4ade80; }
+    .dot.red        { background:#f87171; box-shadow:0 0 6px #f87171; }
+    .dot.grey       { background:#9ca3af; }
+    /* ── Tabs ── */
+    .main-tabs      { background:#fff; border-bottom:2px solid #e2e8f0; padding:0 1.5rem; }
+    .main-tabs .nav-link          { color:var(--muted); border:none; border-bottom:3px solid transparent;
+                                    padding:.75rem 1.1rem; font-weight:500; font-size:.9rem; }
+    .main-tabs .nav-link.active   { color:var(--brand); border-bottom-color:var(--brand); background:none; }
+    .main-tabs .nav-link:hover    { color:var(--brand); }
+    /* ── Cards ── */
+    .card           { border:none; border-radius:12px; box-shadow:0 1px 4px #0001; }
+    .card-header    { background:var(--bg); border-bottom:1px solid #e2e8f0; font-weight:600;
+                      font-size:.9rem; letter-spacing:.02em; }
+    /* ── Buttons ── */
+    .btn-brand      { background:var(--brand); color:#fff; border:none; }
+    .btn-brand:hover{ background:#1d4ed8; color:#fff; }
+    /* ── Log output ── */
+    .log-box        { background:#0f172a; color:#94a3b8; font-family:monospace;
+                      font-size:.78rem; padding:1rem; border-radius:8px;
+                      height:220px; overflow-y:auto; white-space:pre-wrap; }
+    /* ── Test table ── */
+    .test-table th  { font-size:.78rem; text-transform:uppercase; color:var(--muted); background:#f8fafc; }
+    .test-table td  { font-size:.83rem; vertical-align:middle; }
+    .test-table input{ font-size:.82rem; padding:.25rem .5rem; }
+    /* ── Result rows ── */
+    .res-pass       { border-left:4px solid var(--success); background:#f0fdf4; }
+    .res-fail       { border-left:4px solid var(--danger);  background:#fef2f2; }
+    .res-row        { padding:.6rem 1rem; border-radius:6px; margin-bottom:.5rem; font-size:.85rem; }
+    .badge-intent   { background:#dbeafe; color:#1d4ed8; font-size:.72rem; padding:.2rem .5rem; border-radius:4px; }
+    .badge-action   { background:#dcfce7; color:#166534; font-size:.72rem; padding:.2rem .5rem; border-radius:4px; }
+    .badge-fail     { background:#fee2e2; color:#991b1b; font-size:.72rem; padding:.2rem .5rem; border-radius:4px; }
+    .conf-bar       { height:6px; border-radius:3px; background:#e2e8f0; overflow:hidden; min-width:60px; }
+    .conf-fill      { height:100%; border-radius:3px; background:var(--brand); }
+    /* ── Confusion matrix ── */
+    .cm-table td, .cm-table th { font-size:.75rem; text-align:center; padding:.3rem .5rem; }
+    .cm-diag        { background:#dcfce7; color:#166534; font-weight:700; }
+    .cm-off         { background:#fee2e2; color:#991b1b; }
+    .cm-zero        { color:#cbd5e1; }
+    /* ── Record ── */
+    .record-btn     { width:90px; height:90px; border-radius:50%; font-size:1.8rem;
+                      display:flex; align-items:center; justify-content:center;
+                      transition:all .2s; }
+    .record-btn.idle   { background:#e2e8f0; color:#475569; border:none; }
+    .record-btn.active { background:#dc2626; color:#fff; border:none;
+                         animation:pulse 1.2s infinite; }
+    @keyframes pulse {
+      0%,100% { box-shadow:0 0 0 0 #dc262655; }
+      50%      { box-shadow:0 0 0 12px #dc262600; }
+    }
+    .audio-player   { width:100%; margin-top:.75rem; }
+    /* ── Misc ── */
+    .section-title  { font-size:.78rem; font-weight:700; text-transform:uppercase;
+                      color:var(--muted); letter-spacing:.06em; margin-bottom:.75rem; }
+    .stat-box       { background:var(--bg); border-radius:8px; padding:.75rem 1rem; text-align:center; }
+    .stat-num       { font-size:1.6rem; font-weight:800; line-height:1; }
+    .stat-lbl       { font-size:.72rem; color:var(--muted); margin-top:.2rem; }
+    .spinner-sm     { width:14px; height:14px; }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════  TOPBAR  ═══════════════════════ -->
+<div class="topbar">
+  <h1><i class="fa-solid fa-microphone me-2"></i>Voice Todo — Test Dashboard</h1>
+  <div class="status-pill">
+    <span class="dot grey" id="dot-flask"></span>
+    <span id="lbl-flask">Flask …</span>
+  </div>
+  <div class="status-pill">
+    <span class="dot grey" id="dot-rasa"></span>
+    <span id="lbl-rasa">RASA …</span>
+  </div>
+  <div class="status-pill" title="Refresh status">
+    <span id="lbl-engine" class="text-white-50">engine: …</span>
+  </div>
+</div>
+
+<!-- ═══════════════════════  TABS  ═══════════════════════ -->
+<ul class="nav main-tabs" id="mainTabs">
+  <li class="nav-item"><button class="nav-link active" data-tab="setup">
+    <i class="fa-solid fa-server me-1"></i>Setup</button></li>
+  <li class="nav-item"><button class="nav-link" data-tab="pipeline">
+    <i class="fa-solid fa-wave-square me-1"></i>Full Pipeline</button></li>
+  <li class="nav-item"><button class="nav-link" data-tab="rasa-nlu">
+    <i class="fa-solid fa-brain me-1"></i>RASA NLU</button></li>
+  <li class="nav-item"><button class="nav-link" data-tab="compare">
+    <i class="fa-solid fa-chart-bar me-1"></i>Compare</button></li>
+  <li class="nav-item"><button class="nav-link" data-tab="record">
+    <i class="fa-solid fa-circle-dot me-1"></i>Record & Test</button></li>
+</ul>
+
+<!-- ═══════════════════════  CONTENT  ═══════════════════════ -->
+<div class="container-fluid p-3">
+
+  <!-- ════════ SETUP TAB ════════ -->
+  <div id="tab-setup" class="tab-pane">
+    <div class="row g-3">
+
+      <!-- Server control -->
+      <div class="col-md-6">
+        <div class="card h-100">
+          <div class="card-header"><i class="fa-solid fa-network-wired me-1"></i>Server Control</div>
+          <div class="card-body">
+            <div class="section-title">Start Mode</div>
+            <div class="btn-group btn-group-sm w-100 mb-3" role="group">
+              <input type="radio" class="btn-check" name="rasa-mode" id="mode-local" value="local" checked/>
+              <label class="btn btn-outline-primary" for="mode-local">
+                <i class="fa-solid fa-laptop me-1"></i>Local Venv</label>
+              <input type="radio" class="btn-check" name="rasa-mode" id="mode-docker" value="docker"/>
+              <label class="btn btn-outline-primary" for="mode-docker">
+                <i class="fa-brands fa-docker me-1"></i>Docker</label>
+            </div>
+
+            <!-- Local venv config -->
+            <div id="cfg-local">
+              <div class="input-group mb-3">
+                <span class="input-group-text"><i class="fa-solid fa-folder"></i></span>
+                <input type="text" class="form-control" id="rasaVenvPath" value="venv-rasa"
+                       placeholder="e.g. venv-rasa or /abs/path/venv-rasa"/>
+              </div>
+            </div>
+
+            <!-- Docker config -->
+            <div id="cfg-docker" class="d-none">
+              <div class="input-group mb-2">
+                <span class="input-group-text small">Image</span>
+                <input type="text" class="form-control" id="rasaDockerImage"
+                       value="rasa/rasa:3.6.21-full" placeholder="rasa/rasa:3.6.21-full"/>
+              </div>
+              <p class="small text-muted mb-3">
+                Pre-pull once (recommended):
+                <code>docker pull rasa/rasa:3.6.21-full</code><br/>
+                First start may take up to 60 s while Docker pulls the image.
+              </p>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 mb-3">
+              <button class="btn btn-success btn-sm" onclick="startRasa()">
+                <i class="fa-solid fa-play me-1"></i>Start RASA Server</button>
+              <button class="btn btn-danger btn-sm" onclick="stopRasa()">
+                <i class="fa-solid fa-stop me-1"></i>Stop RASA Server</button>
+            </div>
+
+            <div id="server-msg" class="small text-muted"></div>
+
+            <hr/>
+            <div class="section-title">NLP Engine</div>
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" id="fallback-toggle"
+                       onchange="setNlpMode(this.checked)" role="switch"/>
+                <label class="form-check-label small fw-semibold" for="fallback-toggle"
+                       id="nlp-mode-label">Fallback Regex (no RASA needed)</label>
+              </div>
+            </div>
+            <p class="small text-muted mb-0">
+              <span id="nlp-mode-desc">Toggle off to use RASA NLU (requires server + trained model).</span>
+            </p>
+
+            <hr/>
+            <div class="section-title">Trained Models</div>
+            <div id="model-list" class="small text-muted">Checking…</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Training -->
+      <div class="col-md-6">
+        <div class="card h-100">
+          <div class="card-header"><i class="fa-solid fa-dumbbell me-1"></i>Train RASA NLU</div>
+          <div class="card-body d-flex flex-column">
+            <p class="small text-muted mb-2">
+              Trains the NLU model from <code>rasa/data/nlu.yml</code> using DIET classifier.
+              Runs in background — watch the log below.
+            </p>
+            <button class="btn btn-brand btn-sm w-100 mb-3" onclick="trainRasa()">
+              <i class="fa-solid fa-rocket me-1"></i>Train RASA NLU
+            </button>
+            <div class="d-flex gap-2 mb-1 align-items-center">
+              <span class="section-title mb-0">Training Log</span>
+              <span id="train-status-badge" class="badge bg-secondary ms-auto">idle</span>
+            </div>
+            <div class="log-box flex-grow-1" id="train-log">Waiting for training to start…</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════ FULL PIPELINE TAB ════════ -->
+  <div id="tab-pipeline" class="tab-pane d-none">
+    <div class="card mb-3">
+      <div class="card-header d-flex align-items-center gap-2">
+        <i class="fa-solid fa-wave-square"></i> Pipeline Test Cases
+        <button class="btn btn-outline-secondary btn-sm ms-auto" onclick="addPipelineRow()">
+          <i class="fa-solid fa-plus me-1"></i>Add Row</button>
+        <button class="btn btn-brand btn-sm" onclick="runPipeline()">
+          <i class="fa-solid fa-play me-1"></i>Run All Tests</button>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table test-table mb-0" id="pipeline-table">
+            <thead>
+              <tr>
+                <th>File</th><th>Text Hint (for audio gen)</th>
+                <th>Exp. Intent</th><th>Exp. Action</th><th>Exp. Item</th>
+                <th style="width:120px">Audio</th><th style="width:40px"></th>
+              </tr>
+            </thead>
+            <tbody id="pipeline-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <div id="pipeline-results" class="d-none">
+      <div class="d-flex gap-3 mb-3" id="pipeline-stats"></div>
+      <div id="pipeline-result-rows"></div>
+    </div>
+  </div>
+
+  <!-- ════════ RASA NLU TAB ════════ -->
+  <div id="tab-rasa-nlu" class="tab-pane d-none">
+    <div class="card mb-3">
+      <div class="card-header d-flex align-items-center gap-2">
+        <i class="fa-solid fa-brain"></i> NLU Test Cases
+        <button class="btn btn-outline-secondary btn-sm ms-auto" onclick="addNluRow()">
+          <i class="fa-solid fa-plus me-1"></i>Add Row</button>
+        <button class="btn btn-brand btn-sm" onclick="runNlu()">
+          <i class="fa-solid fa-play me-1"></i>Run NLU Tests</button>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive" style="max-height:340px; overflow-y:auto">
+          <table class="table test-table mb-0" id="nlu-table">
+            <thead>
+              <tr><th>Text</th><th>Expected Intent</th><th>Expected Entity</th><th style="width:40px"></th></tr>
+            </thead>
+            <tbody id="nlu-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- NLU Results -->
+    <div id="nlu-results" class="d-none">
+      <div class="row g-3">
+        <div class="col-md-5">
+          <div class="card">
+            <div class="card-header">Confusion Matrix</div>
+            <div class="card-body p-2 overflow-auto">
+              <table class="table cm-table mb-0" id="cm-table"></table>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-7">
+          <div class="card mb-3">
+            <div class="card-header">Per-Intent Accuracy</div>
+            <div class="card-body"><canvas id="intent-chart" height="120"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-header">Test Results</div>
+            <div class="card-body p-2" id="nlu-result-rows" style="max-height:220px;overflow-y:auto"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════ COMPARE TAB ════════ -->
+  <div id="tab-compare" class="tab-pane d-none">
+    <div class="row g-3">
+      <div class="col-md-4">
+        <div class="card">
+          <div class="card-header">Configuration</div>
+          <div class="card-body">
+            <div class="section-title">Include Approaches</div>
+            <div class="form-check mb-2">
+              <input class="form-check-input" type="checkbox" id="chk-manual" checked/>
+              <label class="form-check-label small" for="chk-manual">Manual (1 text request + 2s delay)</label>
+            </div>
+            <div class="form-check mb-2">
+              <input class="form-check-input" type="checkbox" id="chk-rasa" checked/>
+              <label class="form-check-label small" for="chk-rasa">RASA Text (NLU variations)</label>
+            </div>
+            <div class="form-check mb-3">
+              <input class="form-check-input" type="checkbox" id="chk-pipeline" checked/>
+              <label class="form-check-label small" for="chk-pipeline">Full Pipeline (audio files)</label>
+            </div>
+
+            <div class="section-title mt-2">Manual Test Text</div>
+            <input type="text" class="form-control form-control-sm mb-3"
+                   id="cmp-manual-text" value="add milk to my list"/>
+
+            <button class="btn btn-brand w-100" onclick="runCompare()">
+              <i class="fa-solid fa-play me-1"></i>Run Comparison
+              <span id="cmp-spinner" class="d-none ms-1">
+                <span class="spinner-border spinner-sm"></span>
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-8">
+        <div class="card mb-3">
+          <div class="card-header">Results Chart</div>
+          <div class="card-body"><canvas id="compare-chart" height="140"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header">Summary Table</div>
+          <div class="card-body p-0">
+            <table class="table table-sm mb-0" id="cmp-table">
+              <thead class="table-light">
+                <tr><th>Approach</th><th>Tests</th><th>Passed</th><th>Accuracy</th>
+                    <th>Total (s)</th><th>ms / test</th><th>Note</th></tr>
+              </thead>
+              <tbody id="cmp-tbody">
+                <tr><td colspan="7" class="text-center text-muted py-3">Run comparison to see results</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════ RECORD TAB ════════ -->
+  <div id="tab-record" class="tab-pane d-none">
+    <div class="row g-3 justify-content-center">
+      <div class="col-md-6">
+        <div class="card">
+          <div class="card-header"><i class="fa-solid fa-microphone me-1"></i>Record from Microphone</div>
+          <div class="card-body text-center">
+            <button id="rec-btn" class="record-btn idle mx-auto mb-3" onclick="toggleRecord()">
+              <i class="fa-solid fa-microphone" id="rec-icon"></i>
+            </button>
+            <p id="rec-status" class="small text-muted mb-3">Click to start recording</p>
+
+            <audio id="audio-preview" class="audio-player d-none" controls></audio>
+
+            <div class="mt-3 d-none" id="rec-send-panel">
+              <div class="section-title text-start">Send to API</div>
+              <div class="input-group mb-2">
+                <span class="input-group-text small">Endpoint</span>
+                <select class="form-select form-select-sm" id="rec-endpoint">
+                  <option value="/api/voice-command">POST /api/voice-command  (full pipeline)</option>
+                </select>
+              </div>
+              <button class="btn btn-brand w-100" onclick="sendRecording()">
+                <i class="fa-solid fa-paper-plane me-1"></i>Send to Flask API</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-6">
+        <div class="card h-100">
+          <div class="card-header">API Response</div>
+          <div class="card-body">
+            <div id="rec-result-empty" class="text-muted small">Send a recording to see the response here.</div>
+            <div id="rec-result" class="d-none">
+              <div class="d-flex gap-2 flex-wrap mb-2" id="rec-badges"></div>
+              <div class="small mb-1"><strong>STT:</strong> <span id="rec-stt" class="font-monospace"></span></div>
+              <div class="small mb-1"><strong>Intent:</strong> <span id="rec-intent"></span>
+                <span id="rec-conf" class="text-muted ms-1"></span></div>
+              <div class="small mb-1"><strong>Entities:</strong> <span id="rec-entities"></span></div>
+              <div class="small mb-2"><strong>Action:</strong> <span id="rec-action"></span></div>
+              <div class="small text-muted mb-2" id="rec-message"></div>
+              <details>
+                <summary class="small text-muted">Raw JSON</summary>
+                <pre id="rec-raw" class="log-box mt-1" style="height:120px"></pre>
+              </details>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<!-- ═══════════════════════════════════════════════════════════
+                         JAVASCRIPT
+═══════════════════════════════════════════════════════════ -->
+<script>
+"use strict";
+
+// ── Default test data ────────────────────────────────────────────────────────
+
+const DEFAULT_PIPELINE = [
+  {file:"add_milk.wav",    description:"Standard: Add milk",         expected_intent:"add_item",    expected_action:"added",   expected_item:"milk",    text_hint:"Add milk to my list"},
+  {file:"add_eggs.wav",    description:"Standard: Add eggs",         expected_intent:"add_item",    expected_action:"added",   expected_item:"eggs",    text_hint:"Put eggs on the todo"},
+  {file:"remove_milk.wav", description:"Standard: Remove milk",      expected_intent:"remove_item", expected_action:"removed", expected_item:"milk",    text_hint:"Remove milk from the list"},
+  {file:"list_items.wav",  description:"Standard: List all items",   expected_intent:"list_items",  expected_action:"listed",  expected_item:"",        text_hint:"What's on my list"},
+  {file:"edge_case.wav",   description:"Edge: throw bananas",        expected_intent:"add_item",    expected_action:"added",   expected_item:"bananas", text_hint:"throw bananas on the list"},
+];
+
+const DEFAULT_NLU = [
+  {text:"add milk to my list",          intent:"add_item",    entity:"milk"},
+  {text:"put eggs on the todo",         intent:"add_item",    entity:"eggs"},
+  {text:"I need bread",                 intent:"add_item",    entity:"bread"},
+  {text:"throw bananas on the list",    intent:"add_item",    entity:"bananas"},
+  {text:"chuck tomatoes on there",      intent:"add_item",    entity:"tomatoes"},
+  {text:"buy sugar",                    intent:"add_item",    entity:"sugar"},
+  {text:"grab some flour",              intent:"add_item",    entity:"flour"},
+  {text:"remove milk from my list",     intent:"remove_item", entity:"milk"},
+  {text:"delete eggs from the todo",    intent:"remove_item", entity:"eggs"},
+  {text:"take bread off the list",      intent:"remove_item", entity:"bread"},
+  {text:"cross off cheese",             intent:"remove_item", entity:"cheese"},
+  {text:"I don't need apples anymore",  intent:"remove_item", entity:"apples"},
+  {text:"ditch sugar",                  intent:"remove_item", entity:"sugar"},
+  {text:"get rid of coffee",            intent:"remove_item", entity:"coffee"},
+  {text:"what's on my list",            intent:"list_items",  entity:""},
+  {text:"show me my todos",             intent:"list_items",  entity:""},
+  {text:"list everything",              intent:"list_items",  entity:""},
+  {text:"read out my list",             intent:"list_items",  entity:""},
+  {text:"what are my todos",            intent:"list_items",  entity:""},
+  {text:"display my list",              intent:"list_items",  entity:""},
+  {text:"clear my list",               intent:"clear_list",  entity:""},
+  {text:"delete everything",            intent:"clear_list",  entity:""},
+  {text:"start fresh",                  intent:"clear_list",  entity:""},
+  {text:"wipe the list",                intent:"clear_list",  entity:""},
+  {text:"empty my list",                intent:"clear_list",  entity:""},
+  {text:"nuke the list",                intent:"clear_list",  entity:""},
+];
+
+// ── State ────────────────────────────────────────────────────────────────────
+
+const state = {
+  mediaRecorder:   null,
+  audioChunks:     [],
+  recordedBlob:    null,
+  trainPoller:     null,
+  intentChart:     null,
+  compareChart:    null,
+};
+
+// ── Tab switching ─────────────────────────────────────────────────────────────
+
+document.querySelectorAll('[data-tab]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-tab]').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.add('d-none'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.remove('d-none');
+  });
+});
+
+// ── Status polling ────────────────────────────────────────────────────────────
+
+async function pollStatus() {
+  try {
+    const data = await api('/api/ui/status');
+    setDot('dot-flask', data.flask, 'lbl-flask', 'Flask');
+    setDot('dot-rasa',  data.rasa,  'lbl-rasa',  'RASA');
+    document.getElementById('lbl-engine').textContent =
+      'engine: ' + (data.fallback_nlp ? 'regex' : 'rasa');
+    renderModelList(data.models);
+    // Sync NLP toggle to server state (handles page-reload / external changes)
+    syncNlpToggle(data.fallback_nlp);
+  } catch { /* server may be unreachable */ }
+}
+
+function syncNlpToggle(fallback) {
+  const toggle = document.getElementById('fallback-toggle');
+  const label  = document.getElementById('nlp-mode-label');
+  const desc   = document.getElementById('nlp-mode-desc');
+  toggle.checked = fallback;
+  if (fallback) {
+    label.textContent = 'Fallback Regex (no RASA needed)';
+    desc.textContent  = 'Commands are matched by regex patterns. Fast, works offline.';
+    desc.className    = 'small text-success mb-0';
+  } else {
+    label.textContent = 'RASA NLU';
+    desc.textContent  = 'Commands go to the RASA server. Requires server + trained model.';
+    desc.className    = 'small text-muted mb-0';
+  }
+}
+
+async function setNlpMode(fallback) {
+  const data = await api('/api/ui/nlp-mode', 'POST', { fallback });
+  if (data.success) {
+    syncNlpToggle(fallback);
+    flash('server-msg', data.message, fallback ? 'warning' : 'info');
+    pollStatus();
+  }
+}
+
+function setDot(dotId, ok, lblId, label) {
+  const dot = document.getElementById(dotId);
+  const lbl = document.getElementById(lblId);
+  dot.className = 'dot ' + (ok ? 'green' : 'red');
+  lbl.textContent = label + (ok ? ' ●' : ' ○');
+}
+
+function renderModelList(models) {
+  const el = document.getElementById('model-list');
+  if (!models || !models.length) {
+    el.innerHTML = '<span class="text-warning"><i class="fa-solid fa-triangle-exclamation me-1"></i>No trained model found — train first</span>';
+  } else {
+    el.innerHTML = models.map((m,i) =>
+      `<div class="${i===0?'text-success fw-semibold':'text-muted'}">
+        <i class="fa-solid fa-file-zipper me-1"></i>${m}${i===0?' <span class="badge bg-success ms-1" style="font-size:.65rem">active</span>':''}
+      </div>`
+    ).join('');
+  }
+}
+
+setInterval(pollStatus, 5000);
+pollStatus();
+
+// ── Generic fetch helper ──────────────────────────────────────────────────────
+
+async function api(url, method='GET', body=null) {
+  const opts = { method, headers: {} };
+  if (body) { opts.body = JSON.stringify(body); opts.headers['Content-Type'] = 'application/json'; }
+  const r = await fetch(url, opts);
+  return r.json();
+}
+
+function flash(elId, msg, type='info') {
+  const el = document.getElementById(elId);
+  el.innerHTML = `<div class="alert alert-${type} py-1 px-2 mb-0 small">${msg}</div>`;
+  setTimeout(() => { el.innerHTML = ''; }, 6000);
+}
+
+// ══════════════════════  SETUP TAB  ══════════════════════════════════════════
+
+// Toggle local/docker config panels
+document.querySelectorAll('[name="rasa-mode"]').forEach(radio => {
+  radio.addEventListener('change', () => {
+    const docker = document.getElementById('mode-docker').checked;
+    document.getElementById('cfg-local').classList.toggle('d-none',  docker);
+    document.getElementById('cfg-docker').classList.toggle('d-none', !docker);
+  });
+});
+
+async function startRasa() {
+  const mode    = document.querySelector('[name="rasa-mode"]:checked').value;
+  const payload = { mode };
+  if (mode === 'local') {
+    payload.venv = document.getElementById('rasaVenvPath').value.trim();
+  } else {
+    payload.docker_image = document.getElementById('rasaDockerImage').value.trim();
+  }
+  flash('server-msg', '<i class="fa-solid fa-spinner fa-spin me-1"></i>Starting RASA server…');
+  const data = await api('/api/ui/rasa/start', 'POST', payload);
+  flash('server-msg', data.message || data.error, data.success ? 'success' : 'danger');
+  pollStatus();
+}
+
+async function stopRasa() {
+  flash('server-msg', '<i class="fa-solid fa-spinner fa-spin me-1"></i>Stopping…');
+  const data = await api('/api/ui/rasa/stop', 'POST');
+  flash('server-msg', data.message || data.error, data.success ? 'success' : 'danger');
+  pollStatus();
+}
+
+async function trainRasa() {
+  const mode    = document.querySelector('[name="rasa-mode"]:checked').value;
+  const payload = {};
+  if (mode === 'docker') {
+    payload.docker_image = document.getElementById('rasaDockerImage').value.trim();
+  }
+  const data = await api('/api/ui/rasa/train', 'POST', payload);
+  if (!data.success) { alert(data.error); return; }
+  document.getElementById('train-log').textContent = '';
+  setBadge('train-status-badge', 'running', 'warning');
+  if (state.trainPoller) clearInterval(state.trainPoller);
+  state.trainPoller = setInterval(pollTrainLog, 1200);
+}
+
+async function pollTrainLog() {
+  const data = await api('/api/ui/rasa/train/log');
+  const box  = document.getElementById('train-log');
+  box.textContent = (data.log || []).join('');
+  box.scrollTop   = box.scrollHeight;
+  const status = data.status;
+  setBadge('train-status-badge', status, status === 'done' ? 'success' : status === 'error' ? 'danger' : 'warning');
+  if (status === 'done' || status === 'error') {
+    clearInterval(state.trainPoller);
+    pollStatus();
+  }
+}
+
+function setBadge(id, text, color) {
+  const el = document.getElementById(id);
+  el.textContent = text;
+  el.className = `badge bg-${color}`;
+}
+
+// ══════════════════════  PIPELINE TAB  ═══════════════════════════════════════
+
+function buildPipelineTable() {
+  const tbody = document.getElementById('pipeline-tbody');
+  tbody.innerHTML = '';
+  DEFAULT_PIPELINE.forEach((tc, i) => addPipelineRow(tc));
+}
+
+function addPipelineRow(tc = {}) {
+  const tbody = document.getElementById('pipeline-tbody');
+  const i = tbody.rows.length;
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td><input class="form-control" value="${esc(tc.file||'')}" placeholder="add_milk.wav"/></td>
+    <td><input class="form-control" value="${esc(tc.text_hint||'')}" placeholder="Add milk to my list"/></td>
+    <td>
+      <select class="form-select">
+        ${['add_item','remove_item','list_items','clear_list'].map(v =>
+          `<option ${tc.expected_intent===v?'selected':''}>${v}</option>`).join('')}
+      </select>
+    </td>
+    <td>
+      <select class="form-select">
+        ${['added','removed','listed','cleared','not_found','already_exists','error'].map(v =>
+          `<option ${tc.expected_action===v?'selected':''}>${v}</option>`).join('')}
+      </select>
+    </td>
+    <td><input class="form-control" value="${esc(tc.expected_item||'')}" placeholder="milk"/></td>
+    <td>
+      <div class="d-flex gap-1">
+        <button class="btn btn-outline-secondary btn-sm" title="Generate audio from text hint"
+                onclick="generateAudio(this)"><i class="fa-solid fa-waveform"></i></button>
+        <button class="btn btn-outline-primary btn-sm" title="Play audio"
+                onclick="playRowAudio(this)"><i class="fa-solid fa-play"></i></button>
+      </div>
+    </td>
+    <td><button class="btn btn-link text-danger btn-sm p-0" onclick="this.closest('tr').remove()">
+      <i class="fa-solid fa-trash"></i></button></td>`;
+  tbody.appendChild(tr);
+}
+
+function getPipelineRows() {
+  return [...document.querySelectorAll('#pipeline-tbody tr')].map(tr => {
+    const inputs  = tr.querySelectorAll('input');
+    const selects = tr.querySelectorAll('select');
+    return {
+      file:            inputs[0].value.trim(),
+      text_hint:       inputs[1].value.trim(),
+      expected_intent: selects[0].value,
+      expected_action: selects[1].value,
+      expected_item:   inputs[2].value.trim(),
+    };
+  });
+}
+
+async function generateAudio(btn) {
+  const tr       = btn.closest('tr');
+  const inputs   = tr.querySelectorAll('input');
+  const textHint = inputs[1].value.trim();
+  const filename = inputs[0].value.trim();
+  if (!textHint || !filename) { alert('Fill in File and Text Hint first'); return; }
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-sm"></span>';
+  const data = await api('/api/ui/audio/generate','POST',{text:textHint, filename});
+  btn.disabled = false;
+  btn.innerHTML = '<i class="fa-solid fa-waveform"></i>';
+  if (data.success) {
+    btn.classList.replace('btn-outline-secondary','btn-success');
+    setTimeout(() => btn.classList.replace('btn-success','btn-outline-secondary'), 2000);
+  } else {
+    alert('Audio generation failed:\n' + data.error);
+  }
+}
+
+function playRowAudio(btn) {
+  const tr       = btn.closest('tr');
+  const filename = tr.querySelectorAll('input')[0].value.trim();
+  if (!filename) return;
+  const audio = new Audio(`/api/ui/audio/${encodeURIComponent(filename)}`);
+  audio.play().catch(() => alert('Audio file not found. Generate it first.'));
+}
+
+async function runPipeline() {
+  const testCases = getPipelineRows().filter(tc => tc.file);
+  if (!testCases.length) { alert('Add at least one test case'); return; }
+
+  const resDiv = document.getElementById('pipeline-results');
+  resDiv.classList.remove('d-none');
+  document.getElementById('pipeline-stats').innerHTML =
+    '<div class="small text-muted"><span class="spinner-border spinner-sm me-1"></span>Running…</div>';
+  document.getElementById('pipeline-result-rows').innerHTML = '';
+
+  const data = await api('/api/ui/test/pipeline','POST',{test_cases: testCases});
+  if (!data.success) { alert(data.error); return; }
+
+  // Stats
+  const pass = data.passed, total = data.total;
+  document.getElementById('pipeline-stats').innerHTML = `
+    <div class="stat-box"><div class="stat-num text-success">${pass}</div><div class="stat-lbl">Passed</div></div>
+    <div class="stat-box"><div class="stat-num text-danger">${total-pass}</div><div class="stat-lbl">Failed</div></div>
+    <div class="stat-box"><div class="stat-num">${total}</div><div class="stat-lbl">Total</div></div>
+    <div class="stat-box"><div class="stat-num ${pass===total?'text-success':'text-warning'}">${Math.round(pass/total*100)}%</div><div class="stat-lbl">Accuracy</div></div>`;
+
+  // Result rows
+  const container = document.getElementById('pipeline-result-rows');
+  data.results.forEach(r => {
+    const cls  = r.pass ? 'res-pass' : 'res-fail';
+    const icon = r.pass ? '✓' : '✗';
+    const err  = r.error ? `<span class="text-danger ms-2">${esc(r.error)}</span>` : '';
+    const conf = r.confidence !== undefined ? `
+      <div class="conf-bar"><div class="conf-fill" style="width:${Math.round(r.confidence*100)}%"></div></div>
+      <span class="ms-1" style="font-size:.7rem">${(r.confidence||0).toFixed(2)}</span>` : '';
+    container.innerHTML += `
+      <div class="res-row ${cls}">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <strong>${icon} ${esc(r.file)}</strong>
+          ${r.actual_intent ? `<span class="badge-intent">${esc(r.actual_intent)}</span>` : ''}
+          ${r.actual_action ? `<span class="badge-action">${esc(r.actual_action)}</span>` : ''}
+          <span class="text-muted">STT: <em>"${esc(r.stt_text||'')}"</em></span>
+          <div class="d-flex align-items-center ms-auto">${conf}</div>
+          <span class="text-muted" style="font-size:.72rem">${r.elapsed}s</span>
+        </div>
+        ${!r.pass && r.checks ? `<div class="mt-1">${
+          Object.entries(r.checks).filter(([,v])=>!v)
+            .map(([k])=>`<span class="badge-fail me-1">${k} failed</span>`).join('')
+        }</div>` : ''}
+        ${err}
+      </div>`;
+  });
+}
+
+// ══════════════════════  RASA NLU TAB  ═══════════════════════════════════════
+
+function buildNluTable() {
+  const tbody = document.getElementById('nlu-tbody');
+  tbody.innerHTML = '';
+  DEFAULT_NLU.forEach(tc => addNluRow(tc));
+}
+
+function addNluRow(tc = {}) {
+  const tbody = document.getElementById('nlu-tbody');
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td><input class="form-control" value="${esc(tc.text||'')}" placeholder="add milk to my list"/></td>
+    <td>
+      <select class="form-select">
+        ${['add_item','remove_item','list_items','clear_list'].map(v =>
+          `<option ${tc.intent===v?'selected':''}>${v}</option>`).join('')}
+      </select>
+    </td>
+    <td><input class="form-control" value="${esc(tc.entity||'')}" placeholder="milk (or leave empty)"/></td>
+    <td><button class="btn btn-link text-danger btn-sm p-0" onclick="this.closest('tr').remove()">
+      <i class="fa-solid fa-trash"></i></button></td>`;
+  tbody.appendChild(tr);
+}
+
+function getNluRows() {
+  return [...document.querySelectorAll('#nlu-tbody tr')].map(tr => {
+    const inputs  = tr.querySelectorAll('input');
+    const selects = tr.querySelectorAll('select');
+    return { text: inputs[0].value.trim(), intent: selects[0].value, entity: inputs[1].value.trim() };
+  });
+}
+
+async function runNlu() {
+  const testCases = getNluRows().filter(tc => tc.text);
+  if (!testCases.length) { alert('Add at least one test case'); return; }
+
+  document.getElementById('nlu-results').classList.add('d-none');
+  const data = await api('/api/ui/test/rasa-nlu','POST',{test_cases: testCases});
+  if (!data.success) { alert(data.error); return; }
+
+  document.getElementById('nlu-results').classList.remove('d-none');
+  renderConfusionMatrix(data.confusion, data.intents);
+  renderIntentChart(data.intent_stats);
+  renderNluResultRows(data.results);
+}
+
+function renderConfusionMatrix(matrix, intents) {
+  const table = document.getElementById('cm-table');
+  let html = '<thead><tr><th>↓Exp / Pred→</th>' +
+    intents.map(i => `<th>${i.replace('_item','').replace('_list','')}</th>`).join('') + '</tr></thead><tbody>';
+  intents.forEach(exp => {
+    html += `<tr><th class="text-start">${exp.replace('_item','').replace('_list','')}</th>`;
+    intents.forEach(act => {
+      const val = (matrix[exp]||{})[act] || 0;
+      const cls = val === 0 ? 'cm-zero' : exp === act ? 'cm-diag' : 'cm-off';
+      html += `<td class="${cls}">${val}</td>`;
+    });
+    html += '</tr>';
+  });
+  table.innerHTML = html + '</tbody>';
+}
+
+function renderIntentChart(intentStats) {
+  const ctx    = document.getElementById('intent-chart');
+  const labels = Object.keys(intentStats);
+  const data   = labels.map(k => Math.round(intentStats[k].accuracy * 100));
+
+  if (state.intentChart) state.intentChart.destroy();
+  state.intentChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Accuracy %',
+        data,
+        backgroundColor: data.map(v => v >= 80 ? '#16a34a' : v >= 60 ? '#d97706' : '#dc2626'),
+        borderRadius: 6,
+      }],
+    },
+    options: {
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { min: 0, max: 100, ticks: { callback: v => v + '%' } },
+        x: { ticks: { font: { size: 11 } } },
+      },
+    },
+  });
+}
+
+function renderNluResultRows(results) {
+  const container = document.getElementById('nlu-result-rows');
+  container.innerHTML = results.map(r => {
+    const cls  = r.pass ? 'res-pass' : 'res-fail';
+    const icon = r.pass ? '✓' : '✗';
+    const conf = r.confidence !== undefined ? `(${r.confidence})` : '';
+    return `<div class="res-row ${cls}">
+      <span class="fw-semibold me-1">${icon}</span>
+      <em>"${esc(r.text)}"</em>
+      <span class="badge-intent ms-2">${esc(r.actual_intent||'?')} ${conf}</span>
+      ${r.actual_entity ? `<span class="badge-action ms-1">${esc(r.actual_entity)}</span>` : ''}
+      ${!r.intent_ok ? `<span class="badge-fail ms-1">intent mismatch (exp:${esc(r.intent)})</span>` : ''}
+      ${r.entity && !r.entity_ok ? `<span class="badge-fail ms-1">entity mismatch</span>` : ''}
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════  COMPARE TAB  ════════════════════════════════════════
+
+async function runCompare() {
+  document.getElementById('cmp-spinner').classList.remove('d-none');
+  document.getElementById('cmp-tbody').innerHTML =
+    '<tr><td colspan="7" class="text-center text-muted py-2"><span class="spinner-border spinner-sm me-1"></span>Running…</td></tr>';
+
+  const payload = {
+    include_manual:   document.getElementById('chk-manual').checked,
+    include_rasa:     document.getElementById('chk-rasa').checked,
+    include_pipeline: document.getElementById('chk-pipeline').checked,
+    manual_text:      document.getElementById('cmp-manual-text').value.trim(),
+    rasa_cases:       getNluRows().filter(tc => tc.text),
+    pipeline_cases:   getPipelineRows().filter(tc => tc.file),
+  };
+
+  const data = await api('/api/ui/test/compare','POST', payload);
+  document.getElementById('cmp-spinner').classList.add('d-none');
+
+  if (!data.success) { alert(data.error); return; }
+  renderCompareChart(data.approaches);
+  renderCompareTable(data.approaches);
+}
+
+function renderCompareChart(approaches) {
+  const ctx = document.getElementById('compare-chart');
+  const colors = ['#f59e0b','#3b82f6','#8b5cf6','#ec4899'];
+
+  if (state.compareChart) state.compareChart.destroy();
+  state.compareChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: approaches.map(a => a.label),
+      datasets: [
+        {
+          label: 'ms / test',
+          data: approaches.map(a => a.per_ms),
+          backgroundColor: approaches.map((_, i) => colors[i % colors.length]),
+          borderRadius: 6,
+          yAxisID: 'y',
+        },
+        {
+          label: 'Tests run',
+          data: approaches.map(a => a.n_tests),
+          type: 'line',
+          borderColor: '#0f172a',
+          backgroundColor: '#0f172a33',
+          pointBackgroundColor: '#0f172a',
+          yAxisID: 'y1',
+          tension: 0.3,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'top' } },
+      scales: {
+        y:  { title: { display: true, text: 'ms / test' }, beginAtZero: true },
+        y1: { title: { display: true, text: 'Tests run'  }, position: 'right',
+               beginAtZero: true, grid: { drawOnChartArea: false } },
+      },
+    },
+  });
+}
+
+function renderCompareTable(approaches) {
+  const tbody = document.getElementById('cmp-tbody');
+  tbody.innerHTML = approaches.map(a => `
+    <tr class="${a.skipped ? 'text-muted' : ''}">
+      <td class="fw-semibold">${esc(a.label)}</td>
+      <td>${a.n_tests}</td>
+      <td>${a.passed}</td>
+      <td>${a.accuracy}%</td>
+      <td>${a.elapsed_s}s</td>
+      <td><strong>${a.per_ms}</strong></td>
+      <td class="text-muted small">${esc(a.note||'')}</td>
+    </tr>`).join('');
+}
+
+// ══════════════════════  RECORD TAB  ═════════════════════════════════════════
+
+function toggleRecord() {
+  if (state.mediaRecorder && state.mediaRecorder.state === 'recording') {
+    stopRecording();
+  } else {
+    startRecording();
+  }
+}
+
+async function startRecording() {
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch (e) {
+    alert('Microphone access denied or not available.\n' + e.message);
+    return;
+  }
+
+  state.audioChunks  = [];
+  state.recordedBlob = null;
+  state.mediaRecorder = new MediaRecorder(stream);
+
+  state.mediaRecorder.ondataavailable = e => { if (e.data.size > 0) state.audioChunks.push(e.data); };
+  state.mediaRecorder.onstop = () => {
+    const mime = state.mediaRecorder.mimeType || 'audio/webm';
+    state.recordedBlob = new Blob(state.audioChunks, { type: mime });
+    const url = URL.createObjectURL(state.recordedBlob);
+    const preview = document.getElementById('audio-preview');
+    preview.src = url;
+    preview.classList.remove('d-none');
+    document.getElementById('rec-send-panel').classList.remove('d-none');
+    stream.getTracks().forEach(t => t.stop());
+  };
+
+  state.mediaRecorder.start();
+  const btn = document.getElementById('rec-btn');
+  btn.classList.replace('idle','active');
+  document.getElementById('rec-icon').className = 'fa-solid fa-stop';
+  document.getElementById('rec-status').textContent = 'Recording… click to stop';
+}
+
+function stopRecording() {
+  if (state.mediaRecorder) state.mediaRecorder.stop();
+  const btn = document.getElementById('rec-btn');
+  btn.classList.replace('active','idle');
+  document.getElementById('rec-icon').className = 'fa-solid fa-microphone';
+  document.getElementById('rec-status').textContent = 'Recording complete – preview below';
+}
+
+async function sendRecording() {
+  if (!state.recordedBlob) { alert('No recording yet'); return; }
+  const formData = new FormData();
+  formData.append('audio', state.recordedBlob, 'recording.webm');
+
+  document.getElementById('rec-result').classList.add('d-none');
+  document.getElementById('rec-result-empty').textContent = 'Sending…';
+
+  const resp = await fetch('/api/ui/audio/upload', { method: 'POST', body: formData });
+  const data = await resp.json();
+
+  document.getElementById('rec-result-empty').classList.add('d-none');
+  document.getElementById('rec-result').classList.remove('d-none');
+
+  if (data.success) {
+    document.getElementById('rec-stt').textContent     = data.transcribed_text || '\u2014';
+    document.getElementById('rec-intent').textContent  = data.intent || '\u2014';
+    document.getElementById('rec-conf').textContent    = data.confidence ? `(${data.confidence.toFixed(2)})` : '';
+    document.getElementById('rec-entities').textContent= JSON.stringify(data.entities||{});
+    document.getElementById('rec-action').textContent  = (data.result||{}).action || '\u2014';
+    document.getElementById('rec-message').textContent = (data.result||{}).message || '';
+    document.getElementById('rec-badges').innerHTML    =
+      `<span class="badge-intent">${data.intent||'?'}</span>
+       <span class="badge-action">${(data.result||{}).action||'?'}</span>`;
+  } else {
+    document.getElementById('rec-stt').textContent     = '—';
+    document.getElementById('rec-intent').textContent  = 'Error: ' + (data.error || 'Unknown');
+    document.getElementById('rec-conf').textContent    = '';
+    document.getElementById('rec-entities').textContent= '—';
+    document.getElementById('rec-action').textContent  = '—';
+    document.getElementById('rec-message').textContent = '';
+    document.getElementById('rec-badges').innerHTML    = '<span class="badge-fail">FAILED</span>';
+  }
+  document.getElementById('rec-raw').textContent = JSON.stringify(data, null, 2);
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+function esc(str) {
+  return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+
+buildPipelineTable();
+buildNluTable();
+</script>
+</body>
+</html>

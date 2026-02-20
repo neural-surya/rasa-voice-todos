@@ -1,0 +1,27 @@
+version: "3.1"
+
+# Rules for deterministic one-turn responses.
+# The Flask layer handles all actual DB logic; these rules are only
+# needed so the RASA dialogue model trains successfully.
+
+rules:
+
+- rule: Respond to add_item
+  steps:
+    - intent: add_item
+    - action: utter_added
+
+- rule: Respond to remove_item
+  steps:
+    - intent: remove_item
+    - action: utter_removed
+
+- rule: Respond to list_items
+  steps:
+    - intent: list_items
+    - action: utter_listed
+
+- rule: Respond to clear_list
+  steps:
+    - intent: clear_list
+    - action: utter_cleared

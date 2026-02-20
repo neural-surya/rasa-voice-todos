@@ -1,0 +1,46 @@
+# ============================================================
+#  Voice Todo App – Python dependencies
+# ============================================================
+#
+# INSTALL ORDER (recommended)
+# ---------------------------
+# 1. Create two virtual environments (RASA conflicts with Flask deps):
+#
+#    python -m venv venv-app   &&  source venv-app/bin/activate
+#    pip install -r requirements.txt
+#
+#    python -m venv venv-rasa  &&  source venv-rasa/bin/activate
+#    pip install -r rasa-requirements.txt
+#
+# OR install everything in one env (may have version conflicts):
+#    pip install -r requirements.txt
+#    pip install rasa
+# ============================================================
+
+# ── Flask API ─────────────────────────────────────────────
+Flask>=2.3.0,<3.1
+flask-cors>=4.0.0
+
+# ── HTTP client (talks to RASA server) ────────────────────
+requests>=2.31.0
+
+# ── Speech-to-Text ────────────────────────────────────────
+SpeechRecognition>=3.10.0
+# SpeechRecognition needs PyAudio for microphone input (not used here)
+# but needs no extra deps for AudioFile-based transcription.
+
+# ── Audio generation (test fixtures) ──────────────────────
+gTTS>=2.3.2
+pydub>=0.25.1
+# pydub requires ffmpeg on PATH for MP3→WAV conversion:
+#   macOS  : brew install ffmpeg
+#   Ubuntu : sudo apt-get install ffmpeg
+#   Windows: https://ffmpeg.org/download.html
+
+# ── Testing ───────────────────────────────────────────────
+pytest>=7.4.0
+pytest-cov>=4.1.0
+
+# ── Utilities ─────────────────────────────────────────────
+tabulate>=0.9.0    # pretty tables in comparison script
+rasa==3.6.21

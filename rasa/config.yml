@@ -1,0 +1,46 @@
+version: "3.1"
+
+# Language and pipeline
+language: en
+
+pipeline:
+  # 1. Tokenise on whitespace
+- name: WhitespaceTokenizer
+
+  # 2. Regex features – helps with structured patterns
+- name: RegexFeaturizer
+
+  # 3. Lexical / syntactic features (e.g. capitalisation, suffixes)
+- name: LexicalSyntacticFeaturizer
+
+  # 4. Bag-of-words features (word level)
+- name: CountVectorsFeaturizer
+
+  # 5. Character n-gram features – robust to typos and slang
+- name: CountVectorsFeaturizer
+  analyzer: char_wb
+  min_ngram: 1
+  max_ngram: 4
+
+  # 6. DIET (Dual Intent and Entity Transformer) – main classifier
+- name: DIETClassifier
+  epochs: 100
+  constrain_similarities: true
+    # entity_recognition: true is the default; keep it on for [item] extraction
+
+  # 7. Normalise entity synonyms if defined
+- name: EntitySynonymMapper
+
+  # 8. Fallback for low-confidence predictions
+- name: FallbackClassifier
+  threshold: 0.40
+  ambiguity_threshold: 0.10
+
+# Dialogue policies (minimal – this app uses NLU-only mode)
+policies:
+- name: MemoizationPolicy
+- name: RulePolicy
+  core_fallback_threshold: 0.40
+  core_fallback_action_name: "action_default_fallback"
+  enable_fallback_prediction: true
+assistant_id: 20260219-010333-black-bow

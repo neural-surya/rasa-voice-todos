@@ -1,0 +1,10 @@
+# ============================================================
+#  RASA NLP Engine dependencies
+#  Install in a SEPARATE virtual environment:
+#
+#    python -m venv venv-rasa
+#    source venv-rasa/bin/activate
+#    pip install -r rasa-requirements.txt
+# ============================================================
+
+rasa>=3.6.0,<4.0

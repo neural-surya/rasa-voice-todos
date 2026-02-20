@@ -1,0 +1,119 @@
+version: "3.1"
+
+nlu:
+
+# ---------------------------------------------------------------------------
+# add_item  –  20 examples with entity annotations
+# Covers: standard phrasing, slang ("chuck", "toss", "throw on"),
+#         multi-word items ("buy groceries", "call dentist")
+# ---------------------------------------------------------------------------
+- intent: add_item
+  examples: |
+    - add [milk](item) to my list
+    - add [eggs](item) to the todo
+    - put [bread](item) on my list
+    - put [butter](item) on the todo list
+    - I need [cheese](item)
+    - can you add [apples](item)
+    - please add [oranges](item) to my shopping list
+    - throw [bananas](item) on the list
+    - chuck [tomatoes](item) on there
+    - I want to add [pasta](item)
+    - don't forget [rice](item)
+    - remind me to get [coffee](item)
+    - buy [sugar](item)
+    - grab [flour](item)
+    - stick [yogurt](item) on the list
+    - toss [cereal](item) on there
+    - add [buy groceries](item) to my todos
+    - put [call dentist](item) on there
+    - I need to get [shampoo](item)
+    - slap [washing powder](item) on the list
+    - add [avocado](item) please
+    - throw [olive oil](item) onto the list
+    - chuck [cat food](item) on there mate
+    - get [toilet paper](item)
+    - can you stick [laundry detergent](item) on the list
+
+# ---------------------------------------------------------------------------
+# remove_item  –  18 examples
+# Covers: remove, delete, take off, cross off, scratch off, ditch, erase
+# ---------------------------------------------------------------------------
+- intent: remove_item
+  examples: |
+    - remove [milk](item) from my list
+    - delete [eggs](item) from the todo
+    - take [bread](item) off the list
+    - take off [butter](item)
+    - cross off [cheese](item)
+    - I don't need [apples](item) anymore
+    - cancel [oranges](item)
+    - drop [bananas](item) from the list
+    - remove [tomatoes](item)
+    - delete [pasta](item) please
+    - scratch [rice](item) off the list
+    - get rid of [coffee](item)
+    - ditch [sugar](item)
+    - forget [flour](item)
+    - [yogurt](item) is not needed
+    - erase [cereal](item) from the list
+    - take [milk](item) out
+    - strike [eggs](item) off the list
+    - scratch off [avocado](item)
+    - drop [olive oil](item)
+    - delete [cat food](item) from todo
+    - remove [shampoo](item) please
+    - I already have [toilet paper](item)
+    - cross [laundry detergent](item) off the list
+
+# ---------------------------------------------------------------------------
+# list_items  –  17 examples (no entity needed)
+# ---------------------------------------------------------------------------
+- intent: list_items
+  examples: |
+    - what's on my list
+    - show me my todos
+    - what do I need to buy
+    - list everything
+    - what's on the todo list
+    - read out my list
+    - tell me what's on my list
+    - show todo list
+    - what have I got on there
+    - read my shopping list
+    - what are my todos
+    - display my list
+    - what's left on my list
+    - show me everything
+    - what do I have
+    - list my items
+    - what's in my list
+    - show everything on my list
+    - can you list what I need
+    - read me the list
+
+# ---------------------------------------------------------------------------
+# clear_list  –  18 examples (no entity needed)
+# ---------------------------------------------------------------------------
+- intent: clear_list
+  examples: |
+    - clear my list
+    - delete everything
+    - remove all items
+    - start fresh
+    - wipe the list
+    - clear the todo list
+    - empty my list
+    - get rid of everything
+    - delete all todos
+    - clear everything out
+    - reset the list
+    - nuke the list
+    - trash everything
+    - remove all
+    - start over
+    - wipe everything clean
+    - blow away the list
+    - clear it all
+    - delete the whole list
+    - empty everything out

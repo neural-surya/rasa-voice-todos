@@ -1,0 +1,30 @@
+version: "3.1"
+
+# Minimal stories needed so `rasa train` (full model) succeeds.
+# The app primarily uses NLU-only mode via the /model/parse endpoint.
+
+stories:
+
+- story: user adds an item
+  steps:
+    - intent: add_item
+      entities:
+        - item: "milk"
+    - action: utter_added
+
+- story: user removes an item
+  steps:
+    - intent: remove_item
+      entities:
+        - item: "milk"
+    - action: utter_removed
+
+- story: user lists items
+  steps:
+    - intent: list_items
+    - action: utter_listed
+
+- story: user clears list
+  steps:
+    - intent: clear_list
+    - action: utter_cleared
